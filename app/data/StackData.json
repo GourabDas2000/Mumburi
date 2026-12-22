@@ -224,5 +224,33 @@
     "productStory": "Tanjiro's signature earrings are inspired by traditional Japanese hanafuda cards.",
     "others": "",
     "isFeatured": "Y"
+  },
+  {
+    "id": "10",
+    "productName": "Ashtrey",
+    "productCategory": ["Customized Kits", "Clay Jewellery"],
+    "productTagline": "Breathe. Fight. Carry on.",
+    "productPrice": 100,
+    "currency": "INR",
+    "productDescription": "Artisanal handcrafted earrings inspired by Phoenix iconic cards.",
+    "cartImage": "Sky_Blue_Ashtrey/Sky_Blue_Ashtrey_4.png",
+    "images": [
+      "Sky_Blue_Ashtrey/Sky_Blue_Ashtrey_4.png",
+      "Sky_Blue_Ashtrey/Sky_Blue_Ashtrey_4.png",
+      "Sky_Blue_Ashtrey/Sky_Blue_Ashtrey_3.png"
+    ],
+    "occasion": ["Gift"],
+    "productTags": ["Featured", "Handmade"],
+    "productMaterial": ["Acrylic", "ClayWork"],
+    "coverPagePhoto": "Sky_Blue_Ashtrey/Sky_Blue_Ashtrey_1.png",
+    "coverPageTag": "Ashtrey",
+    "theme": ["Phoenix"],
+    "creator": ["Mumburi"],
+    "isAvailable": true,
+    "productDiscount": 0,
+    "productSocialMediaLink": "",
+    "productStory": "Phoenix's signature earrings are inspired by traditional Japanese hanafuda cards.",
+    "others": "",
+    "isFeatured": "N"
   }
 ]

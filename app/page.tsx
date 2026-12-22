@@ -7,7 +7,7 @@ export default function Home() {
   return (
     <div>
       <Hero />
-      <Featured />
+      {/* <Featured /> */}
       <Card/>
       <SayHello/>
     </div>

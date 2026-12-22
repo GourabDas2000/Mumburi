@@ -3,10 +3,9 @@ import GraffitiBg from "../../public/Wallart_Grafiti.jpeg";
 
 const Footer = () => {
   // Read environment variables (with fallback defaults)
-  const facebookUrl = process.env.NEXT_PUBLIC_FACEBOOK_URL || "#";
-  const instagramUrl = process.env.NEXT_PUBLIC_INSTAGRAM_URL || "#";
-  const contactEmail =
-    process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@mumburi.com";
+  const instaUrl = process.env.NEXT_PUBLIC_INSTA_URL || "";
+  const fbUrl = process.env.NEXT_PUBLIC_FB_URL || "";
+  const contactEmail = process.env.NEXT_PUBLIC_EMAIL_ADDRESS || "";
 
   return (
     <footer
@@ -83,7 +82,7 @@ const Footer = () => {
               SOCIAL
             </h4>
             <a
-              href={facebookUrl}
+              href={fbUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="text-sm text-gray-300 hover:text-white transition-colors duration-200"
@@ -91,7 +90,7 @@ const Footer = () => {
               Facebook
             </a>
             <a
-              href={instagramUrl}
+              href={instaUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="text-sm text-gray-300 hover:text-white transition-colors duration-200"

@@ -90,7 +90,9 @@ export default function OrderPage() {
       targetUrl = `${rawPhone}?text=${encodedPayload}`;
     } else if (target === "email") {
       const emailAddress =
-        TARGET_EMAIL || orderData.dispatch.email.emailAddress;
+        process.env.NEXT_PUBLIC_EMAIL_ADDRESS ||
+        orderData.dispatch.email.emailAddress ||
+        "";
       const subject = orderData.dispatch.email.subject || "New Order Request";
       const encodedSubject = encodeURIComponent(subject);
       targetUrl = `mailto:${emailAddress}?subject=${encodedSubject}&body=${encodedPayload}`;

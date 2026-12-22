@@ -11,16 +11,16 @@ export default function Hero() {
     <>
       <div className="flex flex-col w-full">
         {/* --- SECTION 1: MAIN HERO VISUAL --- */}
-        <section className="relative w-full min-h-[85vh] md:min-h-[75vh] flex items-center overflow-hidden">
+        <section className="relative w-full min-h-[85vh] md:min-h-[97vh] flex items-center overflow-hidden">
           {/* 1.1 DESKTOP & TABLET BACKGROUND */}
           <div className="hidden md:block absolute inset-0 overflow-hidden">
             <Image
               src={DesktopBackgroundHome}
               alt="Artisanal craft workspace"
-              fill
+              style={{ width: "100%", height: "100%" }}
               priority
               placeholder="blur"
-              className="object-cover object-center blur-[1px]"
+              className="object-contain object-fill blur-[1px]"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-black/20 to-transparent" />
           </div>

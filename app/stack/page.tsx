@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useMemo, useState, useEffect, Suspense } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import stackData from "../data/StackData.json";
 
 import ProductCustomizeKits from "../component/ProductCustomizeKits";
@@ -190,7 +190,7 @@ function StackContent({ products }: StackContentProps) {
       case "customize kits":
         return <ProductCustomizeKits key={product.id} product={product} />;
       default:
-        return <ProductCustomizeKits key={product.id} product={product} />;
+        return <ProductCustomizeKits key={product.id} product={product} />; // Need Code Change here and make a global Product card which will handle all the product card
     }
   };
 
