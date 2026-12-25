@@ -3,7 +3,7 @@ import Link from "next/link";
 import homeData from "../data/HomeData.json";
 
 import Customized_Kits from "../../public/Customized_Kits.jpeg";
-import DIYkits_CoverPhoto from "../../public/DIYkits_CoverPhoto.jpg";
+import DIYkits_CoverPhoto from "../../public/DIYkits_CoverPhoto.jpeg";
 import JewelryImg from "../../public/Jewelery.jpg";
 import CraftImg from "../../public/OurCrafts.jpeg";
 import ToteImg from "../../public/Totebags.jpeg";

@@ -54,7 +54,7 @@
       },
       {
         "id": "diy-kits",
-        "title": "DIY Kits",
+        "title": "Ashtrey & Lighters",
         "href": "/stack?category=DIY%20Kits",
         "imageKey": "DIYkits_CoverPhoto",
         "isPlaceholder": false,
@@ -62,7 +62,7 @@
       },
       {
         "id": "customized-kits",
-        "title": "Customized Kits",
+        "title": "Made Just For You",
         "href": "/bespoke",
         "imageKey": "Customized_Kits",
         "isPlaceholder": false,
@@ -70,7 +70,7 @@
       },
       {
         "id": "our-craft",
-        "title": "Our Craft",
+        "title": "Brooches",
         "href": "/craft",
         "imageKey": "CraftImg",
         "isPlaceholder": false,
