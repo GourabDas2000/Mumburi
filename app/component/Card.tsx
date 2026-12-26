@@ -2,7 +2,7 @@
 
 import Image, { StaticImageData } from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import homeData from "../data/HomeData.json";
 
 import Customized_Kits from "../../public/Customized_Kits.jpeg";
@@ -31,6 +31,16 @@ interface CollectionItem {
   shapeClass?: string;
 }
 
+const DEFAULT_VIDEO_SRC = "/Lighters_Video.mp4";
+const LEGACY_BROKEN_VIDEO_SRC = "/videos/lighters.mp4";
+const MOBILE_PLAY_MS = 3500;
+const MOBILE_PAUSE_MS = 3500;
+
+const normalizeVideoSrc = (src?: string) => {
+  if (!src || src === LEGACY_BROKEN_VIDEO_SRC) return DEFAULT_VIDEO_SRC;
+  return src;
+};
+
 const Card = () => {
   const { title, description, viewAllText, viewAllHref, items } =
     homeData.collectionsSection as {
@@ -41,44 +51,173 @@ const Card = () => {
       items: CollectionItem[];
     };
 
-  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
-  const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
+  const cardRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const desktopVideoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const mobileVideoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
 
-  const getVideoSrc = (item: CollectionItem) => {
+  const [isMobile, setIsMobile] = useState(false);
+  const [activeDesktopVideoId, setActiveDesktopVideoId] = useState<
+    string | null
+  >(null);
+  const [visibleMobileIds, setVisibleMobileIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [mobileCyclePlayIds, setMobileCyclePlayIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [failedMobileIds, setFailedMobileIds] = useState<
+    Record<string, boolean>
+  >({});
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const updateMatch = () => setIsMobile(mediaQuery.matches);
+    updateMatch();
+
+    mediaQuery.addEventListener("change", updateMatch);
+    return () => mediaQuery.removeEventListener("change", updateMatch);
+  }, []);
+
+  const getDesktopVideoSrc = (item: CollectionItem) => {
     if (
       item.imageKey === "Ashtrey_Lighters" ||
-      item.id.toLowerCase().includes("lighter")
+      item.id.toLowerCase().includes("lighter") ||
+      item.videoSrc === LEGACY_BROKEN_VIDEO_SRC
     ) {
-      return "/Lighters_Video.mp4";
+      return DEFAULT_VIDEO_SRC;
     }
     return item.videoSrc;
   };
 
+  const usesAlternatingMobileVideo = (item: CollectionItem, index: number) => {
+    if (item.isPlaceholder) return false;
+    return index % 2 === 1;
+  };
+
+  const getMobileVideoSrc = (item: CollectionItem, index: number) => {
+    if (!usesAlternatingMobileVideo(item, index)) return undefined;
+    return normalizeVideoSrc(item.videoSrc);
+  };
+
+  // Track which mobile cards are currently in view
+  useEffect(() => {
+    if (!isMobile) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setVisibleMobileIds((prev) => {
+          const next = { ...prev };
+          for (const entry of entries) {
+            const id = (entry.target as HTMLElement).dataset.cardId;
+            if (id) {
+              next[id] = entry.isIntersecting;
+            }
+          }
+          return next;
+        });
+      },
+      { threshold: 0.45 },
+    );
+
+    items.forEach((item, index) => {
+      if (!usesAlternatingMobileVideo(item, index)) return;
+      const el = cardRefs.current[item.id];
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [isMobile, items]);
+
+  // Alternate visible mobile video cards between: play -> pause (show image) -> play -> pause
+  useEffect(() => {
+    if (!isMobile) return;
+
+    const timers: number[] = [];
+
+    items.forEach((item, index) => {
+      if (!usesAlternatingMobileVideo(item, index)) return;
+      const isVisible =
+        Boolean(visibleMobileIds[item.id]) && !failedMobileIds[item.id];
+
+      if (!isVisible) {
+        setMobileCyclePlayIds((prev) =>
+          prev[item.id] ? { ...prev, [item.id]: false } : prev,
+        );
+        const video = mobileVideoRefs.current[item.id];
+        if (video) video.pause();
+        return;
+      }
+
+      const shouldPlay = mobileCyclePlayIds[item.id] ?? true;
+      const delay = shouldPlay ? MOBILE_PLAY_MS : MOBILE_PAUSE_MS;
+
+      const timer = window.setTimeout(() => {
+        setMobileCyclePlayIds((prev) => ({
+          ...prev,
+          [item.id]: !(prev[item.id] ?? true),
+        }));
+      }, delay);
+
+      timers.push(timer);
+    });
+
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [isMobile, items, visibleMobileIds, mobileCyclePlayIds, failedMobileIds]);
+
+  // Sync <video> play/pause state with mobileCyclePlayIds
+  useEffect(() => {
+    if (!isMobile) return;
+
+    items.forEach((item, index) => {
+      if (!usesAlternatingMobileVideo(item, index)) return;
+      const video = mobileVideoRefs.current[item.id];
+      if (!video) return;
+
+      const shouldPlay =
+        Boolean(visibleMobileIds[item.id]) &&
+        Boolean(mobileCyclePlayIds[item.id] ?? true) &&
+        !failedMobileIds[item.id];
+
+      if (shouldPlay) {
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.then === "function") {
+          playPromise.catch(() => {
+            // Keep image visible if autoplay is blocked.
+          });
+        }
+      } else {
+        video.pause();
+      }
+    });
+  }, [isMobile, items, visibleMobileIds, mobileCyclePlayIds, failedMobileIds]);
+
   const handleMouseEnter = (item: CollectionItem) => {
-    const videoSrc = getVideoSrc(item);
+    const videoSrc = getDesktopVideoSrc(item);
     if (!videoSrc || item.isPlaceholder) return;
-    const video = videoRefs.current[item.id];
+    const video = desktopVideoRefs.current[item.id];
     if (!video) return;
 
     video.currentTime = 0;
     const playPromise = video.play();
     if (playPromise && typeof playPromise.then === "function") {
       playPromise
-        .then(() => setActiveVideoId(item.id))
+        .then(() => setActiveDesktopVideoId(item.id))
         .catch((err) => {
           console.warn("Video play blocked/failed:", videoSrc, err);
-          setActiveVideoId((prev) => (prev === item.id ? null : prev));
+          setActiveDesktopVideoId((prev) => (prev === item.id ? null : prev));
         });
     }
   };
 
   const handleMouseLeave = (item: CollectionItem) => {
-    const videoSrc = getVideoSrc(item);
+    const videoSrc = getDesktopVideoSrc(item);
     if (!videoSrc || item.isPlaceholder) return;
-    const video = videoRefs.current[item.id];
+    const video = desktopVideoRefs.current[item.id];
     if (!video) return;
 
-    setActiveVideoId((prev) => (prev === item.id ? null : prev));
+    setActiveDesktopVideoId((prev) => (prev === item.id ? null : prev));
     video.pause();
     video.currentTime = 0;
   };
@@ -112,16 +251,33 @@ const Card = () => {
           md:grid md:grid-cols-3 md:gap-8 md:overflow-visible md:pb-0
         "
       >
-        {items.map((item) => {
+        {items.map((item, index) => {
           const cardImage = item.imageKey ? imageMap[item.imageKey] : null;
           const shape = item.shapeClass || "rounded-2xl";
-          const videoSrc = getVideoSrc(item);
-          const hasVideo = Boolean(videoSrc) && !item.isPlaceholder;
-          const isPlayingVideo = hasVideo && activeVideoId === item.id;
+
+          const desktopVideoSrc = getDesktopVideoSrc(item);
+          const hasDesktopVideo =
+            Boolean(desktopVideoSrc) && !item.isPlaceholder;
+          const isDesktopPlaying =
+            hasDesktopVideo && activeDesktopVideoId === item.id;
+
+          const mobileVideoSrc = getMobileVideoSrc(item, index);
+          const showMobileVideo =
+            isMobile &&
+            Boolean(mobileVideoSrc) &&
+            Boolean(visibleMobileIds[item.id]) &&
+            Boolean(mobileCyclePlayIds[item.id] ?? true) &&
+            !failedMobileIds[item.id];
+
+          const hideImageForVideo = isDesktopPlaying || showMobileVideo;
 
           return (
             <Link
               key={item.id}
+              ref={(el) => {
+                cardRefs.current[item.id] = el;
+              }}
+              data-card-id={item.id}
               href={item.href}
               onMouseEnter={() => handleMouseEnter(item)}
               onMouseLeave={() => handleMouseLeave(item)}
@@ -171,7 +327,7 @@ const Card = () => {
                   {/* Centered full image without cropping */}
                   <div
                     className={`relative z-10 w-full h-full flex items-center justify-center p-2 transition-opacity duration-300 ${
-                      isPlayingVideo ? "opacity-0" : "opacity-100"
+                      hideImageForVideo ? "opacity-0" : "opacity-100"
                     }`}
                   >
                     <Image
@@ -183,35 +339,62 @@ const Card = () => {
                     />
                   </div>
 
-                  {/* Hover video (only rendered when videoSrc is set) */}
-                  {hasVideo && (
+                  {/* Desktop hover video (unchanged behavior) */}
+                  {hasDesktopVideo && (
                     <video
-                      key={videoSrc}
+                      key={`desktop-${desktopVideoSrc}`}
                       ref={(el) => {
-                        videoRefs.current[item.id] = el;
+                        desktopVideoRefs.current[item.id] = el;
                       }}
                       muted
                       loop
                       playsInline
                       preload="auto"
-                      onPlaying={() => setActiveVideoId(item.id)}
+                      onPlaying={() => setActiveDesktopVideoId(item.id)}
                       onError={(e) => {
                         console.error(
                           "Hover video error:",
-                          videoSrc,
+                          desktopVideoSrc,
                           e.currentTarget.error,
                         );
-                        setActiveVideoId((prev) =>
+                        setActiveDesktopVideoId((prev) =>
                           prev === item.id ? null : prev,
                         );
                       }}
                       className={`
-                        absolute inset-0 z-10 w-full h-full object-cover object-center
+                        hidden md:block absolute inset-0 z-10 w-full h-full object-cover object-center
                         transition-opacity duration-300 pointer-events-none
-                        ${isPlayingVideo ? "opacity-100" : "opacity-0"}
+                        ${isDesktopPlaying ? "opacity-100" : "opacity-0"}
                       `}
                     >
-                      <source src={videoSrc} type="video/mp4" />
+                      <source src={desktopVideoSrc} type="video/mp4" />
+                    </video>
+                  )}
+
+                  {/* Mobile alternating video slots (index 1, 3, 5...) */}
+                  {mobileVideoSrc && (
+                    <video
+                      key={`mobile-${mobileVideoSrc}`}
+                      ref={(el) => {
+                        mobileVideoRefs.current[item.id] = el;
+                      }}
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      onError={() =>
+                        setFailedMobileIds((prev) => ({
+                          ...prev,
+                          [item.id]: true,
+                        }))
+                      }
+                      className={`
+                        md:hidden absolute inset-0 z-10 w-full h-full object-cover object-center
+                        transition-opacity duration-300 pointer-events-none
+                        ${showMobileVideo ? "opacity-100" : "opacity-0"}
+                      `}
+                    >
+                      <source src={mobileVideoSrc} type="video/mp4" />
                     </video>
                   )}
                 </>
