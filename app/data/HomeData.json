@@ -53,17 +53,18 @@
         "shapeClass": "rounded-[48px]"
       },
       {
-        "id": "diy-kits",
+        "id": "Ashtrey & Lighters",
         "title": "Ashtrey & Lighters",
-        "href": "/stack?category=DIY%20Kits",
-        "imageKey": "DIYkits_CoverPhoto",
+        "href": "/stack?category=Ashtrey%&%Lighters",
+        "imageKey": "Ashtrey_Lighters",
+        "videoSrc": "/videos/lighters.mp4",
         "isPlaceholder": false,
         "shapeClass": "rounded-tr-[72px] rounded-bl-[72px] rounded-tl-2xl rounded-br-2xl"
       },
       {
         "id": "customized-kits",
         "title": "Made Just For You",
-        "href": "/bespoke",
+        "href": "/custom",
         "imageKey": "Customized_Kits",
         "isPlaceholder": false,
         "shapeClass": "rounded-2xl"
@@ -71,8 +72,8 @@
       {
         "id": "our-craft",
         "title": "Brooches",
-        "href": "/craft",
-        "imageKey": "CraftImg",
+        "href": "/stack?category=brooches",
+        "imageKey": "Brooches",
         "isPlaceholder": false,
         "shapeClass": "rounded-t-2xl rounded-b-[72px]"
       }

@@ -20,9 +20,10 @@ export default function Hero() {
             priority
             placeholder="blur"
             sizes="100vw"
-            className="object-cover object-center blur-[1px]"
+            className="object-cover object-center brightness-105 contrast-[1.03]"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/25 to-transparent" />
+          {/* Focused left scrim so the painting stays vibrant on the right */}
+          <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-black/15 to-transparent" />
         </div>
 
         {/* 1.2 MOBILE BACKGROUND */}
@@ -75,15 +76,15 @@ export default function Hero() {
 
           {/* Desktop / Tablet View Content */}
           <div className="hidden md:flex flex-col items-start text-left max-w-xl lg:max-w-2xl">
-            <span className="font-sans text-[0.7rem] font-bold uppercase tracking-[0.2em] text-[#FAF6F0] mb-4 bg-[#1C2A24]/50 backdrop-blur-sm px-3 py-1.5 rounded-sm border border-white/20">
+            <span className="font-sans text-[0.7rem] font-bold uppercase tracking-[0.2em] text-[#FAF6F0] mb-4 bg-[#1C2A24]/65 backdrop-blur-sm px-3 py-1.5 rounded-sm border border-white/20">
               {hero.desktop.badge}
             </span>
-            <h1 className="font-serif font-bold text-[clamp(2.5rem,4.5vw,4rem)] leading-[1.15] text-[#FFFDF9] mb-6 tracking-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
+            <h1 className="font-serif font-bold text-[clamp(2.5rem,4.5vw,4rem)] leading-[1.15] text-[#FFFDF9] mb-6 tracking-tight drop-shadow-[0_3px_10px_rgba(0,0,0,0.55)]">
               {hero.desktop.titleLine1}
               <br />
               {hero.desktop.titleLine2}
             </h1>
-            <p className="font-sans font-normal text-[clamp(1rem,1.2vw,1.1rem)] leading-relaxed text-[#FAF6F0] mb-10 max-w-lg tracking-wide drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">
+            <p className="font-sans font-normal text-[clamp(1rem,1.2vw,1.1rem)] leading-relaxed text-[#FAF6F0] mb-10 max-w-lg tracking-wide drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">
               {hero.desktop.description}
             </p>
             <Link
