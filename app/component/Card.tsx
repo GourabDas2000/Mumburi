@@ -36,6 +36,11 @@ const LEGACY_BROKEN_VIDEO_SRC = "/videos/lighters.mp4";
 const MOBILE_PLAY_MS = 3500;
 const MOBILE_PAUSE_MS = 3500;
 
+const isLightersCard = (item: CollectionItem) =>
+  item.imageKey === "Ashtrey_Lighters" ||
+  item.id.toLowerCase().includes("lighter") ||
+  item.title.toLowerCase().includes("lighter");
+
 const normalizeVideoSrc = (src?: string) => {
   if (!src || src === LEGACY_BROKEN_VIDEO_SRC) return DEFAULT_VIDEO_SRC;
   return src;
@@ -51,23 +56,22 @@ const Card = () => {
       items: CollectionItem[];
     };
 
-  const cardRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const lightersCardRef = useRef<HTMLAnchorElement | null>(null);
   const desktopVideoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
-  const mobileVideoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const mobileLightersVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const [isMobile, setIsMobile] = useState(false);
   const [activeDesktopVideoId, setActiveDesktopVideoId] = useState<
     string | null
   >(null);
-  const [visibleMobileIds, setVisibleMobileIds] = useState<
-    Record<string, boolean>
-  >({});
-  const [mobileCyclePlayIds, setMobileCyclePlayIds] = useState<
-    Record<string, boolean>
-  >({});
-  const [failedMobileIds, setFailedMobileIds] = useState<
-    Record<string, boolean>
-  >({});
+  const [isLightersVisible, setIsLightersVisible] = useState(false);
+  const [mobileCyclePlay, setMobileCyclePlay] = useState(true);
+  const [mobileVideoFailed, setMobileVideoFailed] = useState(false);
+
+  const lightersItem = items.find(isLightersCard);
+  const mobileVideoSrc = lightersItem
+    ? normalizeVideoSrc(lightersItem.videoSrc)
+    : DEFAULT_VIDEO_SRC;
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 767px)");
@@ -78,120 +82,83 @@ const Card = () => {
     return () => mediaQuery.removeEventListener("change", updateMatch);
   }, []);
 
-  const getDesktopVideoSrc = (item: CollectionItem) => {
-    if (
-      item.imageKey === "Ashtrey_Lighters" ||
-      item.id.toLowerCase().includes("lighter") ||
-      item.videoSrc === LEGACY_BROKEN_VIDEO_SRC
-    ) {
-      return DEFAULT_VIDEO_SRC;
-    }
-    return item.videoSrc;
-  };
-
-  const usesAlternatingMobileVideo = (item: CollectionItem, index: number) => {
-    if (item.isPlaceholder) return false;
-    return index % 2 === 1;
-  };
-
-  const getMobileVideoSrc = (item: CollectionItem, index: number) => {
-    if (!usesAlternatingMobileVideo(item, index)) return undefined;
-    return normalizeVideoSrc(item.videoSrc);
-  };
-
-  // Track which mobile cards are currently in view
+  // Track visibility of only the Ashtray & Lighters card on mobile
   useEffect(() => {
-    if (!isMobile) return;
+    if (!isMobile || !lightersItem) return;
+    const el = lightersCardRef.current;
+    if (!el) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        setVisibleMobileIds((prev) => {
-          const next = { ...prev };
-          for (const entry of entries) {
-            const id = (entry.target as HTMLElement).dataset.cardId;
-            if (id) {
-              next[id] = entry.isIntersecting;
-            }
-          }
-          return next;
-        });
+        for (const entry of entries) {
+          setIsLightersVisible(entry.isIntersecting);
+        }
       },
       { threshold: 0.45 },
     );
 
-    items.forEach((item, index) => {
-      if (!usesAlternatingMobileVideo(item, index)) return;
-      const el = cardRefs.current[item.id];
-      if (el) observer.observe(el);
-    });
-
+    observer.observe(el);
     return () => observer.disconnect();
-  }, [isMobile, items]);
+  }, [isMobile, lightersItem]);
 
-  // Alternate visible mobile video cards between: play -> pause (show image) -> play -> pause
+  // Alternate mobile Lighters video: play -> pause (show image) -> play -> pause
   useEffect(() => {
-    if (!isMobile) return;
+    if (!isMobile || !lightersItem || !isLightersVisible || mobileVideoFailed) {
+      setMobileCyclePlay(true);
+      return;
+    }
 
-    const timers: number[] = [];
+    const delay = mobileCyclePlay ? MOBILE_PLAY_MS : MOBILE_PAUSE_MS;
+    const timer = window.setTimeout(() => {
+      setMobileCyclePlay((prev) => !prev);
+    }, delay);
 
-    items.forEach((item, index) => {
-      if (!usesAlternatingMobileVideo(item, index)) return;
-      const isVisible =
-        Boolean(visibleMobileIds[item.id]) && !failedMobileIds[item.id];
+    return () => window.clearTimeout(timer);
+  }, [
+    isMobile,
+    lightersItem,
+    isLightersVisible,
+    mobileCyclePlay,
+    mobileVideoFailed,
+  ]);
 
-      if (!isVisible) {
-        setMobileCyclePlayIds((prev) =>
-          prev[item.id] ? { ...prev, [item.id]: false } : prev,
-        );
-        const video = mobileVideoRefs.current[item.id];
-        if (video) video.pause();
-        return;
-      }
-
-      const shouldPlay = mobileCyclePlayIds[item.id] ?? true;
-      const delay = shouldPlay ? MOBILE_PLAY_MS : MOBILE_PAUSE_MS;
-
-      const timer = window.setTimeout(() => {
-        setMobileCyclePlayIds((prev) => ({
-          ...prev,
-          [item.id]: !(prev[item.id] ?? true),
-        }));
-      }, delay);
-
-      timers.push(timer);
-    });
-
-    return () => {
-      timers.forEach((id) => window.clearTimeout(id));
-    };
-  }, [isMobile, items, visibleMobileIds, mobileCyclePlayIds, failedMobileIds]);
-
-  // Sync <video> play/pause state with mobileCyclePlayIds
+  // Sync <video> play/pause state with visibility and cycle
   useEffect(() => {
-    if (!isMobile) return;
+    const video = mobileLightersVideoRef.current;
+    if (!video) return;
 
-    items.forEach((item, index) => {
-      if (!usesAlternatingMobileVideo(item, index)) return;
-      const video = mobileVideoRefs.current[item.id];
-      if (!video) return;
+    const shouldPlay =
+      isMobile &&
+      Boolean(lightersItem) &&
+      !lightersItem?.isPlaceholder &&
+      isLightersVisible &&
+      mobileCyclePlay &&
+      !mobileVideoFailed;
 
-      const shouldPlay =
-        Boolean(visibleMobileIds[item.id]) &&
-        Boolean(mobileCyclePlayIds[item.id] ?? true) &&
-        !failedMobileIds[item.id];
-
-      if (shouldPlay) {
-        const playPromise = video.play();
-        if (playPromise && typeof playPromise.then === "function") {
-          playPromise.catch(() => {
-            // Keep image visible if autoplay is blocked.
-          });
-        }
-      } else {
-        video.pause();
+    if (shouldPlay) {
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise.catch(() => {
+          // Keep image visible if autoplay is blocked.
+        });
       }
-    });
-  }, [isMobile, items, visibleMobileIds, mobileCyclePlayIds, failedMobileIds]);
+    } else {
+      video.pause();
+    }
+  }, [
+    isMobile,
+    lightersItem,
+    isLightersVisible,
+    mobileCyclePlay,
+    mobileVideoFailed,
+  ]);
+
+  const getDesktopVideoSrc = (item: CollectionItem) => {
+    if (isLightersCard(item) || item.videoSrc === LEGACY_BROKEN_VIDEO_SRC) {
+      return DEFAULT_VIDEO_SRC;
+    }
+    return item.videoSrc;
+  };
 
   const handleMouseEnter = (item: CollectionItem) => {
     const videoSrc = getDesktopVideoSrc(item);
@@ -251,9 +218,10 @@ const Card = () => {
           md:grid md:grid-cols-3 md:gap-8 md:overflow-visible md:pb-0
         "
       >
-        {items.map((item, index) => {
+        {items.map((item) => {
           const cardImage = item.imageKey ? imageMap[item.imageKey] : null;
           const shape = item.shapeClass || "rounded-2xl";
+          const isLighters = isLightersCard(item);
 
           const desktopVideoSrc = getDesktopVideoSrc(item);
           const hasDesktopVideo =
@@ -261,23 +229,20 @@ const Card = () => {
           const isDesktopPlaying =
             hasDesktopVideo && activeDesktopVideoId === item.id;
 
-          const mobileVideoSrc = getMobileVideoSrc(item, index);
           const showMobileVideo =
             isMobile &&
-            Boolean(mobileVideoSrc) &&
-            Boolean(visibleMobileIds[item.id]) &&
-            Boolean(mobileCyclePlayIds[item.id] ?? true) &&
-            !failedMobileIds[item.id];
+            isLighters &&
+            !item.isPlaceholder &&
+            isLightersVisible &&
+            mobileCyclePlay &&
+            !mobileVideoFailed;
 
           const hideImageForVideo = isDesktopPlaying || showMobileVideo;
 
           return (
             <Link
               key={item.id}
-              ref={(el) => {
-                cardRefs.current[item.id] = el;
-              }}
-              data-card-id={item.id}
+              ref={isLighters ? lightersCardRef : undefined}
               href={item.href}
               onMouseEnter={() => handleMouseEnter(item)}
               onMouseLeave={() => handleMouseLeave(item)}
@@ -371,23 +336,16 @@ const Card = () => {
                     </video>
                   )}
 
-                  {/* Mobile alternating video slots (index 1, 3, 5...) */}
-                  {mobileVideoSrc && (
+                  {/* Mobile alternating play/pause video (Ashtray & Lighters only) */}
+                  {isLighters && !item.isPlaceholder && (
                     <video
                       key={`mobile-${mobileVideoSrc}`}
-                      ref={(el) => {
-                        mobileVideoRefs.current[item.id] = el;
-                      }}
+                      ref={mobileLightersVideoRef}
                       muted
                       loop
                       playsInline
                       preload="metadata"
-                      onError={() =>
-                        setFailedMobileIds((prev) => ({
-                          ...prev,
-                          [item.id]: true,
-                        }))
-                      }
+                      onError={() => setMobileVideoFailed(true)}
                       className={`
                         md:hidden absolute inset-0 z-10 w-full h-full object-cover object-center
                         transition-opacity duration-300 pointer-events-none
